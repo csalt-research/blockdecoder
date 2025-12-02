@@ -33,3 +33,16 @@ def target_mask(ys_in_pad, ignore_id):
     ys_mask = ys_in_pad != ignore_id
     m = subsequent_mask(ys_mask.size(-1), device=ys_mask.device).unsqueeze(0)
     return ys_mask.unsqueeze(-2) & m
+
+
+def subsequent_block_mask(size, block_size=5, start=0, device="cpu", dtype=torch.int):
+    ret = torch.arange(start=start, end=size+start, device=device, dtype=dtype)
+    ret2 = (ret + block_size - 1) // block_size # For first patch, it needs to attend to the first token aka <sos>
+    ret = ret // block_size
+    return ret2 <= ret.unsqueeze(-1)
+
+
+def block_mask(size, block_size=5, start=0, device="cpu", dtype=torch.int):
+    ret = torch.arange(start=start, end=size+start, device=device, dtype=dtype)
+    ret = ret // block_size
+    return ret == ret.unsqueeze(-1)

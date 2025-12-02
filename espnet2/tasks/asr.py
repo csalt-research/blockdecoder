@@ -15,6 +15,7 @@ from espnet2.asr.decoder.linear_decoder import LinearDecoder
 from espnet2.asr.decoder.mlm_decoder import MLMDecoder
 from espnet2.asr.decoder.rnn_decoder import RNNDecoder
 from espnet2.asr.decoder.s4_decoder import S4Decoder
+from espnet2.asr.decoder.block_decoder import BlockTransformerDecoder
 from espnet2.asr.decoder.transducer_decoder import TransducerDecoder
 from espnet2.asr.decoder.transformer_decoder import (
     DynamicConvolution2DTransformerDecoder,
@@ -197,6 +198,7 @@ decoder_choices = ClassChoices(
         hugging_face_transformers=HuggingFaceTransformersDecoder,
         s4=S4Decoder,
         linear_decoder=LinearDecoder,
+        block_decoder=BlockTransformerDecoder,
         # This decoder is only meant for classification tasks.
         # TODO(shikhar): Move classification to cls1 task completely.
     ),

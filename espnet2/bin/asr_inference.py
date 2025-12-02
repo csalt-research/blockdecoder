@@ -17,6 +17,7 @@ from espnet2.asr.decoder.hugging_face_transformers_decoder import (
     get_hugging_face_model_lm_head,
     get_hugging_face_model_network,
 )
+from espnet2.asr.decoder.block_decoder import BlockTransformerDecoder
 from espnet2.asr.decoder.s4_decoder import S4Decoder
 from espnet2.asr.partially_AR_model import PartiallyARInference
 from espnet2.asr.transducer.beam_search_transducer import (
@@ -126,6 +127,7 @@ class Speech2Text:
         threshold_probability: float = 0.99,
         max_seq_len: int = 5,
         max_mask_parallel: int = -1,
+        block_decoder_inference_strategy: Optional[str] = "v2",
     ):
 
         task = ASRTask if not enh_s2t_task else EnhS2TTask
@@ -170,6 +172,8 @@ class Speech2Text:
             )
 
         decoder = asr_model.decoder
+        if isinstance(decoder, BlockTransformerDecoder):
+            decoder.inference_strategy = block_decoder_inference_strategy
 
         ctc = CTCPrefixScorer(ctc=asr_model.ctc, eos=asr_model.eos)
         token_list = asr_model.token_list
@@ -760,6 +764,7 @@ def inference(
     threshold_probability: float,
     max_seq_len: int,
     max_mask_parallel: int,
+    block_decoder_inference_strategy: Optional[str],
 ):
     if batch_size > 1:
         raise NotImplementedError("batch decoding is not implemented")
@@ -819,6 +824,7 @@ def inference(
         threshold_probability=threshold_probability,
         max_seq_len=max_seq_len,
         max_mask_parallel=max_mask_parallel,
+        block_decoder_inference_strategy=block_decoder_inference_strategy,
     )
     speech2text = Speech2Text.from_pretrained(
         model_tag=model_tag,
@@ -1041,6 +1047,13 @@ def get_parser():
         default="qint8",
         choices=["float16", "qint8"],
         help="Dtype for dynamic quantization.",
+    )
+    group.add_argument(
+        "--block_decoder_inference_strategy",
+        type=str_or_none,
+        default="v2",
+        help="Inference strategy to be used for block decoder. "
+        "If not given, defaults to v2",
     )
 
     group = parser.add_argument_group("Beam-search related")

@@ -9,6 +9,7 @@ from typeguard import typechecked
 from espnet2.asr.ctc import CTC
 from espnet2.asr.decoder.abs_decoder import AbsDecoder
 from espnet2.asr.decoder.linear_decoder import LinearDecoder
+from espnet2.asr.decoder.block_decoder import BlockTransformerDecoder
 from espnet2.asr.encoder.abs_encoder import AbsEncoder
 from espnet2.asr.frontend.abs_frontend import AbsFrontend
 from espnet2.asr.postencoder.abs_postencoder import AbsPostEncoder
@@ -505,6 +506,10 @@ class ESPnetASRModel(AbsESPnetModel):
         )  # [batch, seqlen, dim]
         batch_size = decoder_out.size(0)
         decoder_num_class = decoder_out.size(2)
+
+        if isinstance(self.decoder, BlockTransformerDecoder):
+            ys_out_pad = ys_out_pad.unfold(-1, self.decoder.block_size, 1).reshape((batch_size,-1))
+        
         # nll: negative log-likelihood
         nll = torch.nn.functional.cross_entropy(
             decoder_out.view(-1, decoder_num_class),
@@ -588,6 +593,10 @@ class ESPnetASRModel(AbsESPnetModel):
         decoder_out, _ = self.decoder(
             encoder_out, encoder_out_lens, ys_in_pad, ys_in_lens
         )
+
+        if isinstance(self.decoder, BlockTransformerDecoder):
+            batch_size = ys_out_pad.size(0)
+            ys_out_pad = ys_out_pad.unfold(-1, self.decoder.block_size, 1).reshape((batch_size,-1))
 
         # 2. Compute attention loss
         loss_att = self.criterion_att(decoder_out, ys_out_pad)
